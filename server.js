@@ -89,7 +89,7 @@ const handler = async (req,res) => {
   if(req.method!=='GET') return send(res,405,{error:'Method tidak didukung'});
   const file = url.pathname === '/app.js' ? 'app.js' : url.pathname === '/style.css' ? 'style.css' : 'index.html';
   res.writeHead(200,{'Content-Type':file.endsWith('.js')?'text/javascript; charset=utf-8':file.endsWith('.css')?'text/css; charset=utf-8':'text/html; charset=utf-8','Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'});fs.createReadStream(path.join(__dirname,'public',file)).pipe(res);
- } catch(e) { console.error(e); if(!res.headersSent) send(res,e.name === 'BlobPreconditionFailedError' ? 409 : 500,{error:e.name === 'BlobPreconditionFailedError' ? 'Data berubah di perangkat lain. Coba lagi.' : 'Kesalahan server'}); else res.end(); }
+ } catch(e) { console.error(e); if(!res.headersSent) send(res,e instanceof require('@vercel/blob').BlobPreconditionFailedError ? 409 : 500,{error:e instanceof require('@vercel/blob').BlobPreconditionFailedError ? 'Data berubah di perangkat lain. Coba lagi.' : 'Kesalahan server'}); else res.end(); }
 };
 const server = http.createServer(handler);
 if(require.main===module) server.listen(process.env.PORT||3000,'0.0.0.0',()=>console.log('Event Control ready'));
