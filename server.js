@@ -62,7 +62,7 @@ const handler = async (req,res) => {
    if (url.pathname !== '/api/action' || req.method !== 'POST') return send(res,404,{error:'Tidak ditemukan'});
    const operator = ['master','stage','call'].includes(role); const master = role === 'master'; const a=body.action;
    if (['start','pause','reset','next','select','adjust','message','flash'].includes(a) && !operator) return send(res,403,{error:'Akses ditolak'});
-   if (['rundown','load'].includes(a) && !master) return send(res,403,{error:'Akses ditolak'});
+   if (['rundown','load','settings'].includes(a) && !master) return send(res,403,{error:'Akses ditolak'});
    if (['saveScript','showScript','deleteScript'].includes(a) && !['master','matador'].includes(role)) return send(res,403,{error:'Akses ditolak'});
    const reset=()=>{room.timer={remaining:(room.sessions[room.current]?.duration||600)*1000,running:false,startedAt:null};};
    switch(a) {
@@ -74,7 +74,8 @@ const handler = async (req,res) => {
     case 'adjust': if(!Number.isFinite(body.ms)||Math.abs(body.ms)>3600000) return send(res,400,{error:'Penyesuaian tidak valid'});room.timer.remaining+=body.ms;break;
     case 'message': room.message=String(body.message||'').slice(0,300);break;
     case 'flash': room.flash={target:['stage','timer','matador'].includes(body.target)?body.target:'stage',kind:body.kind==='note'?'note':'timer',at:Date.now()};break;
-    case 'rundown': if(!validSessions(body.sessions)||!body.sessions.length) return send(res,400,{error:'Rundown tidak valid'});room.eventName=String(body.eventName||'Event Baru').slice(0,200);room.sessions=body.sessions;room.current=0;reset();break;
+    case 'rundown': { if(!validSessions(body.sessions)||!body.sessions.length) return send(res,400,{error:'Rundown tidak valid'});const oldDuration=room.sessions[room.current]?.duration;const keep=Number.isInteger(body.currentIndex)&&body.currentIndex>=0&&body.currentIndex<body.sessions.length&&body.sessions[body.currentIndex].duration===oldDuration;room.eventName=String(body.eventName||'Event Baru').slice(0,200);room.sessions=body.sessions.map(({time,title,speaker,duration})=>({time,title,speaker,duration}));room.current=keep?body.currentIndex:0;if(!keep)reset();break;}
+    case 'settings': {const warning=Number(body.warning),critical=Number(body.critical);if(!Number.isFinite(warning)||!Number.isFinite(critical)||warning<0||critical<0||warning<critical||warning>1440)return send(res,400,{error:'Waktu peringatan tidak valid'});room.settings={warning,critical,blackout:!!body.blackout,showSession:!!body.showSession};break;}
     case 'saveScript': {let script=room.scripts.find(x=>x.id===body.id);if(!script){script={id:token().slice(0,12),owner:role};room.scripts.push(script);} if(script.owner!==role && !master) return send(res,403,{error:'Akses ditolak'});script.title=String(body.title||'Naskah').slice(0,180);script.text=String(body.text||'').slice(0,30000);break;}
     case 'showScript': if(!room.scripts.some(x=>x.id===body.id)) return send(res,400,{error:'Naskah tidak ditemukan'});room.activeScriptId=body.id;break;
     case 'deleteScript': {const script=room.scripts.find(x=>x.id===body.id);if(!script || (script.owner!==role && !master)) return send(res,403,{error:'Akses ditolak'});room.scripts=room.scripts.filter(x=>x.id!==body.id);if(room.activeScriptId===body.id)room.activeScriptId=null;break;}
