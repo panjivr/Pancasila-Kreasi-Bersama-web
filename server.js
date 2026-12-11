@@ -48,6 +48,15 @@ const handler = async (req,res) => {
    }
    const id = url.searchParams.get('room'), key = url.searchParams.get('token'); const {room,etag} = await readRoom(id); const role = room && roles.find(r => room.tokens[r] === key);
    if (!role) return send(res,403,{error:'Tautan room tidak valid'});
+   if (url.pathname === '/api/qr' && req.method === 'GET') {
+    const target=url.searchParams.get('role');
+    if (role !== 'master' || !roles.includes(target)) return send(res,403,{error:'Akses ditolak'});
+    const origin=`${req.headers['x-forwarded-proto'] || (req.socket.encrypted ? 'https' : 'http')}://${req.headers.host}`;
+    const link=`${origin}/#room=${encodeURIComponent(id)}&token=${encodeURIComponent(room.tokens[target])}`;
+    const svg=await require('qrcode').toString(link,{type:'svg',errorCorrectionLevel:'M',margin:2});
+    res.writeHead(200,{'Content-Type':'image/svg+xml','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'"});return res.end(svg);
+   }
+
    if (url.pathname === '/api/events' && req.method === 'GET' && !isCloud) { res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'}); res.write(`data: ${JSON.stringify(publicRoom(room,role))}\n\n`); const list=clients.get(id)||new Set(); const c={res,role}; list.add(c); clients.set(id,list); req.on('close',()=>list.delete(c)); return; }
    if (url.pathname === '/api/state' && req.method === 'GET') return send(res,200,{role,state:publicRoom(room,role)});
    if (url.pathname !== '/api/action' || req.method !== 'POST') return send(res,404,{error:'Tidak ditemukan'});

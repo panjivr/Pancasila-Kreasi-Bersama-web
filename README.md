@@ -12,7 +12,7 @@ npm start
 
 Buka `http://localhost:3000`, buat event, lalu simpan tautan master. Bagikan tautan perangkat yang sesuai melalui panel master. Untuk akses dari perangkat lain, jalankan aplikasi pada server yang bisa diakses perangkat tersebut. Port dapat diatur dengan `PORT`.
 
-Data disimpan di `data/rooms.json` pada server (atau lokasi yang ditentukan melalui `DATA_FILE`). Gunakan penyimpanan yang persisten dan buat cadangan file tersebut saat menjalankan di hosting; penyimpanan sementara pada platform serverless tidak cocok. Tautan berisi kunci akses: simpan secara rahasia, khususnya tautan master. Gunakan HTTPS untuk penggunaan melalui internet.
+Saat berjalan lokal, data disimpan di `data/rooms.json` pada server (atau lokasi yang ditentukan melalui `DATA_FILE`). Di Vercel, data disimpan dalam private Blob yang terhubung ke proyek. Gunakan penyimpanan yang persisten dan buat cadangan file tersebut saat menjalankan di hosting; penyimpanan sementara pada platform serverless tidak cocok. Tautan berisi kunci akses: simpan secara rahasia, khususnya tautan master. Gunakan HTTPS untuk penggunaan melalui internet.
 
 ## Fitur
 
@@ -22,4 +22,4 @@ Data disimpan di `data/rooms.json` pada server (atau lokasi yang ditentukan mela
 - Draft dan penayangan naskah moderator, serta kilat perhatian untuk angka atau pesan pada layar perangkat.
 - Sinkronisasi langsung antarperangkat yang terhubung ke server yang sama.
 
-Tautan stage dan call dapat mengendalikan timer. Tautan moderator dapat mengelola naskah. Aplikasi belum menyediakan pengaturan kepemilikan kontrol, kode QR, atau pencabutan tautan; buat event baru jika tautan bocor.
+Tautan stage dan call dapat mengendalikan timer. Tautan moderator dapat mengelola naskah. Aplikasi belum menyediakan pengaturan kepemilikan kontrol, atau pencabutan tautan; buat event baru jika tautan bocor.
