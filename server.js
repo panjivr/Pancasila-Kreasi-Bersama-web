@@ -63,8 +63,8 @@ const handler = async (req,res) => {
     res.writeHead(200,{'Content-Type':'image/svg+xml','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'"});return res.end(svg);
    }
 
-   if (url.pathname === '/api/events' && req.method === 'GET' && !isCloud) { res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'}); res.write(`data: ${JSON.stringify(publicRoom(room,role))}\n\n`); const list=clients.get(id)||new Set(); const c={res,role}; list.add(c); clients.set(id,list); req.on('close',()=>list.delete(c)); return; }
-   if (url.pathname === '/api/state' && req.method === 'GET') return send(res,200,{role,state:publicRoom(room,role)});
+   if (url.pathname === '/api/events' && req.method === 'GET' && !isCloud) { res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache, no-transform','Connection':'keep-alive','X-Accel-Buffering':'no'}); res.write(`data: ${JSON.stringify(publicRoom(room,role))}\n\n`); const list=clients.get(id)||new Set(); const c={res,role}; list.add(c); clients.set(id,list); const heartbeat=setInterval(()=>res.write(': heartbeat\n\n'),15000); res.on('close',()=>{clearInterval(heartbeat);list.delete(c);if(!list.size)clients.delete(id)}); return; }
+   if (url.pathname === '/api/state' && req.method === 'GET') return send(res,200,{role,state:publicRoom(room,role),streaming:!isCloud});
    if (url.pathname !== '/api/action' || req.method !== 'POST') return send(res,404,{error:'Tidak ditemukan'});
    const operator = ['master','stage','call'].includes(role); const master = role === 'master'; const a=body.action;
    if (['start','pause','reset','next','select','adjust','message','flash'].includes(a) && !operator) return send(res,403,{error:'Akses ditolak'});

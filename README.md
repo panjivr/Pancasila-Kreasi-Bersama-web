@@ -23,3 +23,7 @@ Saat berjalan lokal, data disimpan di `data/rooms.json` pada server (atau lokasi
 - Sinkronisasi langsung antarperangkat yang terhubung ke server yang sama.
 
 Tautan stage dan call dapat mengendalikan timer. Tautan moderator dapat mengelola naskah. Aplikasi belum menyediakan pengaturan kepemilikan kontrol, atau pencabutan tautan; buat event baru jika tautan bocor.
+
+## Koneksi langsung di lokasi acara
+
+Untuk mengurangi jeda di jaringan lokal, jalankan `npm start` pada komputer operator dan hubungkan komputer operator serta perangkat TV ke jaringan lokal yang sama. Buka alamat `http://ALAMAT-IP-OPERATOR:3000` dari browser, buat event, lalu buka tautan Matador pada TV. Server harus tetap menyala selama acara. Pastikan jaringan dan firewall mengizinkan akses ke port tersebut. Koneksi lokal menggunakan streaming langsung; koneksi situs Vercel tetap menggunakan pembacaan berkala.
