@@ -1,1 +1,25 @@
-# Pancasila-Kreasi-Bersama-web
+# Pancasila Event Control
+
+Aplikasi pengendali event untuk mengatur rundown, timer panggung, pesan presenter, dan naskah moderator. Setiap event memiliki tautan terpisah untuk master, stage manager, call timer, presenter, timer, moderator, dan jam. Perubahan disinkronkan secara langsung melalui server.
+
+## Menjalankan
+
+Diperlukan Node.js 20 atau lebih baru.
+
+```sh
+npm start
+```
+
+Buka `http://localhost:3000`, buat event, lalu simpan tautan master. Bagikan tautan perangkat yang sesuai melalui panel master. Untuk akses dari perangkat lain, jalankan aplikasi pada server yang bisa diakses perangkat tersebut. Port dapat diatur dengan `PORT`.
+
+Data disimpan di `data/rooms.json` pada server (atau lokasi yang ditentukan melalui `DATA_FILE`). Gunakan penyimpanan yang persisten dan buat cadangan file tersebut saat menjalankan di hosting; penyimpanan sementara pada platform serverless tidak cocok. Tautan berisi kunci akses: simpan secara rahasia, khususnya tautan master. Gunakan HTTPS untuk penggunaan melalui internet.
+
+## Fitur
+
+- Edit rundown, impor CSV (waktu, sesi, pembicara, durasi menit), simpan dan muat proyek JSON.
+- Mulai, jeda, reset, pindah sesi, tambah atau kurangi waktu; hitung mundur tetap berjalan saat perangkat terputus.
+- Pesan cepat dan pesan bebas, tampilan presenter, layar timer, stage manager, call timer, jam, dan moderator.
+- Draft dan penayangan naskah moderator, serta kilat perhatian untuk angka atau pesan pada layar perangkat.
+- Sinkronisasi langsung antarperangkat yang terhubung ke server yang sama.
+
+Tautan stage dan call dapat mengendalikan timer. Tautan moderator dapat mengelola naskah. Aplikasi belum menyediakan pengaturan kepemilikan kontrol, kode QR, atau pencabutan tautan; buat event baru jika tautan bocor.
