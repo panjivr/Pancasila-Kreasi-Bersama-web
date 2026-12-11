@@ -29,7 +29,7 @@ function publicRoom(room, role) {
  const {tokens, ...rest} = room;
  if (role === 'master') return {...rest, tokens};
  // Only operators and the moderator need drafts. Display links expose the live script only.
- if (role !== 'matador') rest.scripts = role === 'presenter' ? room.scripts.filter(s => s.id === room.activeScriptId) : [];
+ if (role !== 'matador') rest.scripts = ['presenter','timer'].includes(role) ? room.scripts.filter(s => s.id === room.activeScriptId) : [];
  return rest;
 }
 function broadcast(id) { for (const c of clients.get(id) || []) c.res.write(`data: ${JSON.stringify(publicRoom(rooms[id], c.role))}\n\n`); }
@@ -63,7 +63,7 @@ const handler = async (req,res) => {
    const operator = ['master','stage','call'].includes(role); const master = role === 'master'; const a=body.action;
    if (['start','pause','reset','next','select','adjust','message','flash'].includes(a) && !operator) return send(res,403,{error:'Akses ditolak'});
    if (['rundown','load','settings'].includes(a) && !master) return send(res,403,{error:'Akses ditolak'});
-   if (['saveScript','showScript','deleteScript'].includes(a) && !['master','matador'].includes(role)) return send(res,403,{error:'Akses ditolak'});
+   if (['saveScript','showScript','deleteScript','hideScript','scrollScript'].includes(a) && !['master','matador'].includes(role)) return send(res,403,{error:'Akses ditolak'});
    const reset=()=>{room.timer={remaining:(room.sessions[room.current]?.duration||600)*1000,running:false,startedAt:null};};
    switch(a) {
     case 'start': if(!room.timer.running){room.timer.startedAt=Date.now();room.timer.running=true;} break;
@@ -77,8 +77,10 @@ const handler = async (req,res) => {
     case 'rundown': { if(!validSessions(body.sessions)||!body.sessions.length) return send(res,400,{error:'Rundown tidak valid'});const oldDuration=room.sessions[room.current]?.duration;const keep=Number.isInteger(body.currentIndex)&&body.currentIndex>=0&&body.currentIndex<body.sessions.length&&body.sessions[body.currentIndex].duration===oldDuration;room.eventName=String(body.eventName||'Event Baru').slice(0,200);room.sessions=body.sessions.map(({time,title,speaker,duration})=>({time,title,speaker,duration}));room.current=keep?body.currentIndex:0;if(!keep)reset();break;}
     case 'settings': {const warning=Number(body.warning),critical=Number(body.critical);if(!Number.isFinite(warning)||!Number.isFinite(critical)||warning<0||critical<0||warning<critical||warning>1440)return send(res,400,{error:'Waktu peringatan tidak valid'});room.settings={warning,critical,blackout:!!body.blackout,showSession:!!body.showSession};break;}
     case 'saveScript': {let script=room.scripts.find(x=>x.id===body.id);if(!script){script={id:token().slice(0,12),owner:role};room.scripts.push(script);} if(script.owner!==role && !master) return send(res,403,{error:'Akses ditolak'});script.title=String(body.title||'Naskah').slice(0,180);script.text=String(body.text||'').slice(0,30000);break;}
-    case 'showScript': if(!room.scripts.some(x=>x.id===body.id)) return send(res,400,{error:'Naskah tidak ditemukan'});room.activeScriptId=body.id;break;
-    case 'deleteScript': {const script=room.scripts.find(x=>x.id===body.id);if(!script || (script.owner!==role && !master)) return send(res,403,{error:'Akses ditolak'});room.scripts=room.scripts.filter(x=>x.id!==body.id);if(room.activeScriptId===body.id)room.activeScriptId=null;break;}
+    case 'showScript': if(!room.scripts.some(x=>x.id===body.id)) return send(res,400,{error:'Naskah tidak ditemukan'});room.activeScriptId=body.id;room.scroll={offset:0,running:false,startedAt:null,speed:30};break;
+    case 'hideScript': room.activeScriptId=null;room.scroll=null;break;
+    case 'scrollScript': {if(!room.activeScriptId)return send(res,400,{error:'Pilih teks terlebih dahulu'});const scroll=room.scroll||{offset:0,running:false,startedAt:null,speed:30};const now=Date.now();const current=scroll.offset+(scroll.running?(now-scroll.startedAt)*scroll.speed/1000:0);if(body.command==='start'){scroll.offset=current;scroll.startedAt=now;scroll.running=true}else if(body.command==='pause'){scroll.offset=current;scroll.startedAt=null;scroll.running=false}else if(body.command==='reset'){scroll.offset=0;scroll.startedAt=scroll.running?now:null}else if(body.command==='speed'){const speed=Number(body.speed);if(!Number.isFinite(speed)||speed<5||speed>120)return send(res,400,{error:'Kecepatan tidak valid'});scroll.offset=current;scroll.startedAt=scroll.running?now:null;scroll.speed=speed}else return send(res,400,{error:'Perintah gulir tidak valid'});room.scroll=scroll;break;}
+    case 'deleteScript': {const script=room.scripts.find(x=>x.id===body.id);if(!script || (script.owner!==role && !master)) return send(res,403,{error:'Akses ditolak'});room.scripts=room.scripts.filter(x=>x.id!==body.id);if(room.activeScriptId===body.id){room.activeScriptId=null;room.scroll=null;}break;}
     case 'load': {const p=body.project;if(!p||!validSessions(p.sessions)||!p.sessions.length||!Array.isArray(p.scripts)||p.scripts.length>200)return send(res,400,{error:'Proyek tidak valid'});room.eventName=String(p.eventName||'Event Baru').slice(0,200);room.sessions=p.sessions;room.scripts=p.scripts.map(x=>({id:token().slice(0,12),owner:'master',title:String(x.title||'').slice(0,180),text:String(x.text||'').slice(0,30000)}));room.activeScriptId=null;room.current=0;room.message='';reset();break;}
     default:return send(res,400,{error:'Aksi tidak dikenal'});
    }
