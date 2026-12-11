@@ -16,9 +16,10 @@ async function readRoom(id) {
  if(!before)return {room:null};
  const result = await get(`rooms/${id}.json`, {access:'private',useCache:false});
  if (!result || result.statusCode !== 200) return {room:null};
+ const content=await new Response(result.stream).text();
  const after=await head(`rooms/${id}.json`);
  if(before.etag!==after.etag) throw new (require('@vercel/blob').BlobPreconditionFailedError)();
- return {room:JSON.parse(await new Response(result.stream).text()),etag:after.etag};
+ return {room:JSON.parse(content),etag:after.etag};
 }
 async function saveRoom(id,room,etag) {
  if (!isCloud) { rooms[id]=room; persist(); return; }
