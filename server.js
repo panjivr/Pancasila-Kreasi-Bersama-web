@@ -11,10 +11,14 @@ const isCloud = !!process.env.VERCEL;
 async function readRoom(id) {
  if (!/^[a-f0-9]{12}$/.test(id || '')) return {room:null};
  if (!isCloud) return {room:rooms[id]};
- const {get} = require('@vercel/blob');
+ const {get,head} = require('@vercel/blob');
+ const before = await head(`rooms/${id}.json`).catch(e=>{if(e instanceof require('@vercel/blob').BlobNotFoundError)return null;throw e});
+ if(!before)return {room:null};
  const result = await get(`rooms/${id}.json`, {access:'private',useCache:false});
  if (!result || result.statusCode !== 200) return {room:null};
- return {room:JSON.parse(await new Response(result.stream).text()),etag:result.blob.etag};
+ const after=await head(`rooms/${id}.json`);
+ if(before.etag!==after.etag) throw new (require('@vercel/blob').BlobPreconditionFailedError)();
+ return {room:JSON.parse(await new Response(result.stream).text()),etag:after.etag};
 }
 async function saveRoom(id,room,etag) {
  if (!isCloud) { rooms[id]=room; persist(); return; }
@@ -84,7 +88,7 @@ const handler = async (req,res) => {
     case 'load': {const p=body.project;if(!p||!validSessions(p.sessions)||!p.sessions.length||!Array.isArray(p.scripts)||p.scripts.length>200)return send(res,400,{error:'Proyek tidak valid'});room.eventName=String(p.eventName||'Event Baru').slice(0,200);room.sessions=p.sessions;room.scripts=p.scripts.map(x=>({id:token().slice(0,12),owner:'master',title:String(x.title||'').slice(0,180),text:String(x.text||'').slice(0,30000)}));room.activeScriptId=null;room.current=0;room.message='';reset();break;}
     default:return send(res,400,{error:'Aksi tidak dikenal'});
    }
-   room.updatedAt=Date.now();await saveRoom(id,room,etag);if(!isCloud) broadcast(id);return send(res,200,{ok:true});
+   room.updatedAt=Date.now();await saveRoom(id,room,etag);if(!isCloud) broadcast(id);return send(res,200,{ok:true,state:publicRoom(room,role)});
   }
   if(req.method!=='GET') return send(res,405,{error:'Method tidak didukung'});
   const file = url.pathname === '/app.js' ? 'app.js' : url.pathname === '/style.css' ? 'style.css' : 'index.html';
