@@ -5,7 +5,7 @@ const room=params.get('room'), token=params.get('token');
 let role='',state=null,stream=null,lastFlash=0,renderedKey='';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const api=(p)=>`/api/${p}?room=${encodeURIComponent(room)}&token=${encodeURIComponent(token)}`;
-async function action(action,extra={}){try{const r=await fetch(api('action'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra})});const d=await r.json();if(!r.ok)throw Error(d.error);return d}catch(e){toast(e.message);throw e}}
+async function action(action,extra={}){try{for(let attempt=0;attempt<4;attempt++){const r=await fetch(api('action'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...extra})});const d=await r.json();if(r.ok)return d;if(r.status===409&&attempt<3){await new Promise(resolve=>setTimeout(resolve,700*(attempt+1)));continue}throw Error(d.error||'Perubahan gagal disimpan')} }catch(e){toast(e.message);throw e}}
 function toast(s){const t=document.querySelector('#toast');t.textContent=s;t.style.display='block';clearTimeout(t._timer);t._timer=setTimeout(()=>t.style.display='none',3500)}
 function fmt(ms){const n=Math.floor(Math.abs(ms)/1000);return (ms<0?'−':'')+String(Math.floor(n/3600)?Math.floor(n/3600)+':':'')+String(Math.floor(n/60)%60).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}
 function remaining(){return state.timer.remaining-(state.timer.running?Date.now()-state.timer.startedAt:0)}
